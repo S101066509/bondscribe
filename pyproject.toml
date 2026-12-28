@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "bondscribe"
+dynamic = ["version", "dependencies"]
+description = "Evidence-based bond research workspace"
+requires-python = ">=3.12,<3.13"
+[project.scripts]
+bond-agent = "bond_agent.cli:app"
+[tool.setuptools.dynamic]
+version = {file = "VERSION"}
+dependencies = {file = "requirements.in"}
+[tool.setuptools.packages.find]
+where = ["src"]
+[tool.setuptools]
+package-dir = {"" = "src"}

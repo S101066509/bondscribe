@@ -1,0 +1,21 @@
+# Application dependencies. Resolve and lock using pyenv Python 3.12.11 / macOS arm64.
+langgraph
+langgraph-checkpoint-postgres
+langchain-core
+langchain-openai
+sentence-transformers
+torch
+pgvector
+SQLAlchemy
+psycopg[binary,pool]
+alembic
+fastapi
+uvicorn
+pydantic>=2,<3
+pydantic-settings
+httpx
+pypdf
+beautifulsoup4
+jinja2
+python-docx
+typer

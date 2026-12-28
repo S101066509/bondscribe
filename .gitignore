@@ -1,0 +1,36 @@
+# All project-specific development state and local tools live here.
+/.dev/
+/AGENTS.md
+
+# Secret files are never source artifacts; keep the public template.
+.env
+.env.*
+!.env.example
+
+# Defensive exclusions if a tool is accidentally run without the dev environment.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.venv/
+venv/
+*.egg-info/
+/build/
+/dist/
+/data/
+/G2PWModel/
+/.python-version
+*.log
+.DS_Store
+**/.DS_Store
+**/__pycache__/
+*.py[cod]
+/.vscode/
+/access.txt
+
+/frontend/node_modules
+/frontend/dist/
