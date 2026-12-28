@@ -8,6 +8,8 @@ RUN npm --prefix frontend run build
 
 FROM python:3.12-slim-bookworm AS runtime
 
+ARG TARGETARCH
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app/src \
@@ -19,7 +21,20 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY requirements.lock requirements.in pyproject.toml alembic.ini VERSION ./
-RUN python -m pip install --no-cache-dir --require-hashes --only-binary=:all: -r requirements.lock
+RUN set -eux; \
+    case "$TARGETARCH" in \
+      arm64) TORCH_CPU_HASH=75941d429aaf4450bcd364345d7677e2d54aad45b38fbfcb1c0552450a6e9c40 ;; \
+      amd64) TORCH_CPU_HASH=0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3 ;; \
+      *) echo "Unsupported Docker architecture for the pinned CPU PyTorch wheel: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    awk '/^torch==/ { skip = 1 } skip && /^[[:alnum:]_.+-]+==/ && !/^torch==/ { skip = 0 } !skip { print }' requirements.lock > /tmp/requirements-no-torch.lock; \
+    python -m pip install --no-cache-dir --no-deps --require-hashes --only-binary=:all: -r /tmp/requirements-no-torch.lock; \
+    printf 'torch==2.15.0+cpu --hash=sha256:%s\n' "$TORCH_CPU_HASH" > /tmp/torch-cpu.lock; \
+    python -m pip install --no-cache-dir --no-deps --require-hashes --only-binary=:all: \
+      --index-url https://download.pytorch.org/whl/cpu \
+      -r /tmp/torch-cpu.lock; \
+    python -m pip check; \
+    rm /tmp/requirements-no-torch.lock /tmp/torch-cpu.lock
 
 COPY src ./src
 COPY alembic ./alembic
