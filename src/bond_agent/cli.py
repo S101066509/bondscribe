@@ -38,11 +38,17 @@ def seed_demo():
 
 @app.command("worker")
 def worker():
+    import signal
+
     from bond_agent.db import make_engine
     from bond_agent.platform.worker import loop
     from bond_agent.runtime import Runtime
     from bond_agent.settings import Settings
 
+    def _handle_sigterm(_signum, _frame):
+        raise KeyboardInterrupt
+
+    previous_sigterm = signal.signal(signal.SIGTERM, _handle_sigterm)
     settings = Settings()
     engine = make_engine(settings)
     try:
@@ -50,6 +56,7 @@ def worker():
     except KeyboardInterrupt:
         pass
     finally:
+        signal.signal(signal.SIGTERM, previous_sigterm)
         engine.dispose()
 
 
@@ -58,6 +65,7 @@ def run():
     """Run the API, one worker and the two loopback web services."""
     import os
     import shutil
+    import signal
     import socket
     import subprocess
     import sys
@@ -104,41 +112,58 @@ def run():
         settings, node, sys.executable, PROJECT_ROOT, web
     )
     env = {**os.environ, **service_env}
+    def _handle_sigterm(_signum, _frame):
+        raise KeyboardInterrupt
+
+    previous_sigterm = signal.signal(signal.SIGTERM, _handle_sigterm)
     children = []
     handles = []
+    unexpected_exit = False
     try:
         for name, cmd, extra in commands:
             handle = (logs / (name + ".log")).open("a")
             handles.append(handle)
             children.append(
-                subprocess.Popen(
-                    cmd,
-                    cwd=PROJECT_ROOT,
-                    env={**env, **extra},
-                    stdout=handle,
-                    stderr=subprocess.STDOUT,
+                (
+                    name,
+                    subprocess.Popen(
+                        cmd,
+                        cwd=PROJECT_ROOT,
+                        env={**env, **extra},
+                        stdout=handle,
+                        stderr=subprocess.STDOUT,
+                    ),
                 )
             )
         typer.echo(
             f"BondScribe 1.0：網站 http://127.0.0.1:{settings.web_port} ／管理 http://127.0.0.1:{settings.web_port}/admin ／API http://127.0.0.1:{settings.api_port}"
         )
         typer.echo("帳號密碼由本機設定或管理者提供；Ctrl+C 停止本次啟動的服務。")
-        while all(p.poll() is None for p in children):
+        while all(p.poll() is None for _, p in children):
             time.sleep(0.5)
-        typer.echo("有服務停止，請檢查應用日誌。")
+        stopped = [(name, p.poll()) for name, p in children if p.poll() is not None]
+        typer.echo(
+            "有服務停止（"
+            + ", ".join(f"{name}={code}" for name, code in stopped)
+            + "），請檢查應用日誌。"
+        )
+        unexpected_exit = True
     except KeyboardInterrupt:
         pass
     finally:
-        for p in children:
+        signal.signal(signal.SIGTERM, previous_sigterm)
+        for _, p in children:
             if p.poll() is None:
                 p.terminate()
-        for p in children:
+        for _, p in children:
             try:
                 p.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 p.kill()
         for f in handles:
             f.close()
+    if unexpected_exit:
+        raise typer.Exit(1)
 
 
 @app.command("import-master")

@@ -69,4 +69,4 @@ docker compose --env-file .dev/.env down
 - `Dockerfile`、`compose.yaml`：一鍵建置與本機啟動
 - `.env.example`：不含密鑰的設定欄位範例
 
-版本依根目錄 `VERSION` 固定為 `1.0`。預覽圖、報告 HTML、展示影片、本機模型與開發產物移至 `.dev/tmp/github-upload-hold/`，不屬於應用原始碼。
+版本依根目錄 `VERSION` 固定為 `1.0`。本機模型、私密設定、資料庫檔案與開發產物集中在 `.dev/`，不納入 Git 或 Docker build context。

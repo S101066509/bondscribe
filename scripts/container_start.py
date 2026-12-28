@@ -12,17 +12,23 @@ def prepare_embeddings(settings):
     if not settings.embedding_revision:
         raise SystemExit("EMBEDDING_REVISION is required for the live RAG model.")
 
+    os.environ.setdefault("HF_HOME", "/var/lib/bondscribe/models/huggingface")
     from huggingface_hub import snapshot_download
 
-    cache_dir = os.environ.get("HF_HOME", "/var/lib/bondscribe/models/huggingface")
-    print("Preparing the pinned multilingual-e5-small RAG model cache.", flush=True)
-    snapshot_download(
-        repo_id=settings.embedding_model,
-        revision=settings.embedding_revision,
-        cache_dir=cache_dir,
-        allow_patterns=["*.json", "*.txt", "*.model", "*.safetensors", "1_Pooling/*"],
-        ignore_patterns=["onnx/*", "openvino/*"],
-    )
+    kwargs = {
+        "repo_id": settings.embedding_model,
+        "revision": settings.embedding_revision,
+        "allow_patterns": ["*.json", "*.txt", "*.model", "*.safetensors", "1_Pooling/*"],
+        "ignore_patterns": ["onnx/*", "openvino/*"],
+    }
+    try:
+        snapshot_download(**kwargs, local_files_only=True)
+        print("Reusing cached multilingual-e5-small RAG model.", flush=True)
+        return
+    except Exception:  # noqa: BLE001 - cache miss falls back to hub download
+        print("Preparing the pinned multilingual-e5-small RAG model cache.", flush=True)
+
+    snapshot_download(**kwargs)
 
 
 def main():

@@ -34,22 +34,23 @@ FULL_SCHEMA_EXPORT_POLICY = "full-schema-2-inventory-unmasked-text-server-valida
 
 def model_config_hash(settings):
     if settings.llm_mode == "mock":
-        return digest(
-            {
-                "mode": "mock",
-                "fixture": "2",
-                "document_translation_mode": getattr(settings, "document_translation_mode", "direct"),
-                "direct_translation_profile": DIRECT_TRANSLATION_PROFILE,
-                "full_schema_export_policy": FULL_SCHEMA_EXPORT_POLICY,
-                "full_number_inventory_profile": FULL_NUMBER_INVENTORY_PROFILE,
-                "full_product_profile": FULL_PRODUCT_PROFILE,
-                "full_product_policy": digest([FULL_PRODUCT_PROMPT_VERSION, FULL_PRODUCT_POLICY, FULL_SOURCE_SELECTION_POLICY, FULL_GROUNDING_SELECTION_POLICY, FULL_OMISSION_PROFILE, FULL_OMISSION_POLICY, FULL_OMISSION_SCHEMA_PROFILE, FULL_OMISSION_REQUEST_PROFILE, FULL_COVERAGE_CORRECTION_PROFILE, FULL_COVERAGE_CORRECTION_POLICY]),
-                "product_evidence_profile": PRODUCT_EVIDENCE_PROFILE,
-                "financial_classification_profile": FINANCIAL_CLASSIFICATION_PROFILE,
-                "number_binding_profile": NUMBER_BINDING_PROFILE,
-                "automatic_summary_profile": AUTOMATIC_SUMMARY_PROFILE,
-            }
-        )
+        translation_mode = getattr(settings, "document_translation_mode", "direct")
+        mock_config = {
+            "mode": "mock",
+            "fixture": "2",
+            "document_translation_mode": translation_mode,
+            "full_schema_export_policy": FULL_SCHEMA_EXPORT_POLICY,
+            "full_number_inventory_profile": FULL_NUMBER_INVENTORY_PROFILE,
+            "full_product_profile": FULL_PRODUCT_PROFILE,
+            "full_product_policy": digest([FULL_PRODUCT_PROMPT_VERSION, FULL_PRODUCT_POLICY, FULL_SOURCE_SELECTION_POLICY, FULL_GROUNDING_SELECTION_POLICY, FULL_OMISSION_PROFILE, FULL_OMISSION_POLICY, FULL_OMISSION_SCHEMA_PROFILE, FULL_OMISSION_REQUEST_PROFILE, FULL_COVERAGE_CORRECTION_PROFILE, FULL_COVERAGE_CORRECTION_POLICY]),
+            "product_evidence_profile": PRODUCT_EVIDENCE_PROFILE,
+            "financial_classification_profile": FINANCIAL_CLASSIFICATION_PROFILE,
+            "number_binding_profile": NUMBER_BINDING_PROFILE,
+            "automatic_summary_profile": AUTOMATIC_SUMMARY_PROFILE,
+        }
+        if translation_mode == "direct":
+            mock_config["direct_translation_profile"] = DIRECT_TRANSLATION_PROFILE
+        return digest(mock_config)
     try:
         settings.validate_llm()
     except ValueError as error:
